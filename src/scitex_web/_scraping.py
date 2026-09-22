@@ -18,9 +18,9 @@ from typing import List, Optional, Set
 
 import requests
 
-from logging import getLogger
+import scitex_logging as slogging
 
-logger = getLogger(__name__)
+log = slogging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 10
 DEFAULT_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -61,7 +61,7 @@ def get_urls(
         http_get = requests.get
 
     try:
-        logger.info(f"Fetching URLs from: {url}")
+        log.info(f"Fetching URLs from: {url}")
         response = http_get(
             url,
             timeout=DEFAULT_TIMEOUT,
@@ -69,7 +69,7 @@ def get_urls(
         )
         response.raise_for_status()
     except requests.RequestException as e:
-        logger.error(f"Failed to fetch URL {url}: {e}")
+        log.error(f"Failed to fetch URL {url}: {e}")
         return []
 
     soup = BeautifulSoup(response.text, "html.parser")
@@ -98,7 +98,7 @@ def get_urls(
         urls_found.add(href)
 
     result = sorted(list(urls_found))
-    logger.info(f"Found {len(result)} URLs")
+    log.info(f"Found {len(result)} URLs")
     return result
 
 
@@ -137,7 +137,7 @@ def get_image_urls(
         http_get = requests.get
 
     try:
-        logger.info(f"Fetching image URLs from: {url}")
+        log.info(f"Fetching image URLs from: {url}")
         response = http_get(
             url,
             timeout=DEFAULT_TIMEOUT,
@@ -145,7 +145,7 @@ def get_image_urls(
         )
         response.raise_for_status()
     except requests.RequestException as e:
-        logger.error(f"Failed to fetch URL {url}: {e}")
+        log.error(f"Failed to fetch URL {url}: {e}")
         return []
 
     soup = BeautifulSoup(response.text, "html.parser")
@@ -174,5 +174,5 @@ def get_image_urls(
         image_urls.add(img_url)
 
     result = sorted(list(image_urls))
-    logger.info(f"Found {len(result)} image URLs")
+    log.info(f"Found {len(result)} image URLs")
     return result

@@ -12,7 +12,10 @@ from pprint import pprint
 import requests
 from bs4 import BeautifulSoup
 from scitex_dev import try_import_optional
+import scitex_logging as slogging
 from tqdm import tqdm
+
+log = slogging.getLogger(__name__)
 
 Document = try_import_optional(
     "readability", "Document", extra="readability", pkg="scitex-web"
@@ -91,7 +94,7 @@ def extract_main_content(html, *, document_cls=_DOCUMENT_DEFAULT):
 
 
 def crawl_url(url, max_depth=1):
-    print("\nCrawling...")
+    log.info("\nCrawling...")
     visited = set()
     to_visit = [(url, 0)]
     contents = {}
@@ -136,7 +139,7 @@ def crawl_to_json(start_url, *, crawler=None, genai_factory=None):
         start_url = "https://" + start_url
     crawled_urls, contents = crawler(start_url)
 
-    print("\nSummalizing as json...")
+    log.info("\nSummarizing as json...")
 
     def process_url(url):
         llm = genai_factory("gpt-4o-mini")
@@ -212,6 +215,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="")
     parser.add_argument("--url", "-u", type=str, help="(default: %(default)s)")
     args = parser.parse_args()
-    print(f"Args: {args}")
+    log.info(f"Args: {args}")
 
     main(args.url)

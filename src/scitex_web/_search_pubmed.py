@@ -27,6 +27,9 @@ from typing import Any, Dict, List, Optional, Union
 
 import aiohttp
 import requests
+import scitex_logging as slogging
+
+log = slogging.getLogger(__name__)
 
 """Functions & Classes"""
 
@@ -38,18 +41,24 @@ def _printc(text: str, c: str = "white") -> None:
     import sys as _sys
 
     if _os.environ.get("NO_COLOR") or not _sys.stdout.isatty():
-        print(text)
-        return
-    codes = {
-        "red": "\033[31m",
-        "green": "\033[32m",
-        "yellow": "\033[33m",
-        "blue": "\033[34m",
-        "magenta": "\033[35m",
-        "cyan": "\033[36m",
-        "white": "\033[37m",
-    }
-    print(f"{codes.get(c, '')}{text}\033[0m")
+        text = str(text)
+    else:
+        codes = {
+            "red": "\033[31m",
+            "green": "\033[32m",
+            "yellow": "\033[33m",
+            "blue": "\033[34m",
+            "magenta": "\033[35m",
+            "cyan": "\033[36m",
+            "white": "\033[37m",
+        }
+        text = f"{codes.get(c, '')}{text}\033[0m"
+    if c == "red":
+        log.error(text)
+    elif c == "yellow":
+        log.warning(text)
+    else:
+        log.info(text)
 
 
 class _ScitexShim:
@@ -242,7 +251,7 @@ def get_crossref_metrics(
                 "doi": data.get("DOI", ""),
             }
     except Exception as e:
-        print(f"CrossRef API error for DOI {doi}: {e}")
+        log.error(f"CrossRef API error for DOI {doi}: {e}")
     return {}
 
 

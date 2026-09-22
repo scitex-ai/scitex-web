@@ -14,12 +14,13 @@
 
 <!-- scitex-badges:start -->
 <p align="center">
-  <a href="https://pypi.org/project/scitex-web/"><img src="https://img.shields.io/pypi/v/scitex-web.svg" alt="PyPI"></a>
-  <a href="https://pypi.org/project/scitex-web/"><img src="https://img.shields.io/pypi/pyversions/scitex-web.svg" alt="Python"></a>
-  <a href="https://github.com/ywatanabe1989/scitex-web/actions/workflows/test.yml"><img src="https://github.com/ywatanabe1989/scitex-web/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <a href="https://codecov.io/gh/ywatanabe1989/scitex-web"><img src="https://codecov.io/gh/ywatanabe1989/scitex-web/graph/badge.svg" alt="Coverage"></a>
-  <a href="https://scitex-web.readthedocs.io/en/latest/"><img src="https://readthedocs.org/projects/scitex-web/badge/?version=latest" alt="Docs"></a>
-  <a href="https://www.gnu.org/licenses/agpl-3.0"><img src="https://img.shields.io/badge/license-AGPL_v3-blue.svg" alt="License: AGPL v3"></a>
+  <a href="https://pypi.org/project/scitex-web/"><img src="https://img.shields.io/pypi/v/scitex-web?label=pypi" alt="pypi"></a>
+  <a href="https://pypi.org/project/scitex-web/"><img src="https://img.shields.io/pypi/pyversions/scitex-web?label=python" alt="python"></a>
+  <a href="https://scitex-web.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/scitex-web?label=docs" alt="docs"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/ywatanabe1989/scitex-web/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-web/ci.yml?branch=develop&label=tests" alt="tests"></a>
+  <a href="https://codecov.io/gh/ywatanabe1989/scitex-web"><img src="https://img.shields.io/codecov/c/github/ywatanabe1989/scitex-web/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
 
@@ -29,40 +30,9 @@
 
 | # | Problem | Solution |
 |---|---------|----------|
-| 1 | **Bulk-fetching links / images means handwriting `requests`+`bs4` boilerplate** every project | **`get_urls`, `get_image_urls`, `download_images`** — pattern + min-size + same-domain filters in one call |
-| 2 | **PubMed E-utilities require XML parsing, retries, and pagination** — easy to get wrong | **`search_pubmed(query, retmax=N)`** — returns parsed records; handles pagination + rate limits |
-| 3 | **Skimming an article means opening a tab, grabbing the body, summarizing manually** | **`summarize_url(url)`** — readability extraction + LLM summary (via the SciTeX umbrella) |
-
-## Architecture
-
-```
-scitex_web/
-├── _scrape.py          # get_urls / get_image_urls / download_images
-├── _pubmed.py          # search_pubmed (E-utilities client)
-├── _summarize.py       # summarize_url (deferred GenAI import)
-└── _utils.py           # shared logging + ANSI helpers
-```
-
-```mermaid
-flowchart LR
-    URL[URL] -->|get_urls / get_image_urls| L[Filtered links]
-    L -->|download_images| F[Local files]
-    Q[Query string] -->|search_pubmed| R[Parsed PubMed records]
-    A[Article URL] -->|summarize_url| S[Summary text]
-    S -.uses.-> AI[(scitex.ai.GenAI<br/>deferred import)]
-    style F fill:#27ae60,stroke:#2c3e50,color:#fff
-    style R fill:#27ae60,stroke:#2c3e50,color:#fff
-    style S fill:#27ae60,stroke:#2c3e50,color:#fff
-```
-
-<p align="center"><sub><b>Figure 1.</b> Module layout. Three independent capabilities — scraping, PubMed search, URL summarization. Only summarization needs the umbrella <code>scitex</code> for the GenAI client.</sub></p>
-
-## Installation
-
-```bash
-pip install scitex-web
-pip install "scitex-web[readability]"   # readability-lxml for cleaner extraction
-```
+| 1 | **Bulk-fetching links/images** means handwriting `requests`+`bs4` boilerplate every project | `get_urls`, `get_image_urls`, `download_images` — pattern + min-size + same-domain filters in **one call** |
+| 2 | **PubMed E-utilities** need XML parsing, retries, and pagination — easy to get wrong | `search_pubmed(query, retmax=N)` — returns **parsed records**; handles pagination + rate limits |
+| 3 | **Skimming an article** means opening a tab, grabbing the body, summarizing manually | `summarize_url(url)` — readability extraction + **LLM summary** (via the SciTeX umbrella) |
 
 ## Quick Start
 
@@ -72,30 +42,6 @@ import scitex_web as web
 results = web.search_pubmed("CRISPR Cas9 review", retmax=5)
 images = web.get_image_urls("https://example.com/gallery", min_size=128)
 ```
-
-## 1 Interfaces
-
-<details open>
-<summary><strong>Python API</strong></summary>
-
-<br>
-
-```python
-import scitex_web as web
-
-# Scraping
-web.get_urls(url, pattern=r"\.pdf$")
-web.get_image_urls(url, min_size=128)
-web.download_images(url, out_dir="imgs", same_domain=True)
-
-# PubMed
-web.search_pubmed("CRISPR Cas9 review", retmax=50)
-
-# URL summarization (requires scitex.ai umbrella)
-web.summarize_url("https://example.com/article")
-```
-
-</details>
 
 ## Demo
 
@@ -142,15 +88,82 @@ flowchart TD
 
 <p align="center"><sub><b>Figure 2.</b> Demo. Pick a helper by output shape: links, files, records, or summary text.</sub></p>
 
+## Installation
+
+```bash
+uv pip install "scitex-web[all]"
+```
+
+<details>
+<summary><strong>Extras</strong></summary>
+
+| Extra | Enables |
+|-------|---------|
+| `all` | Everything below (`readability`) |
+| `readability` | Cleaner extraction (`readability-lxml`) |
+| `dev` | Test/lint tools (`pytest`, `pytest-asyncio`, `ruff`, `scitex-dev`) |
+| `docs` | Sphinx build (`sphinx`, theme/parser extensions) |
+
+</details>
+
+## Architecture
+
+```
+scitex_web/
+├── _scrape.py          # get_urls / get_image_urls / download_images
+├── _pubmed.py          # search_pubmed (E-utilities client)
+├── _summarize.py       # summarize_url (deferred GenAI import)
+└── _utils.py           # shared logging + ANSI helpers
+```
+
+```mermaid
+flowchart LR
+    URL[URL] -->|get_urls / get_image_urls| L[Filtered links]
+    L -->|download_images| F[Local files]
+    Q[Query string] -->|search_pubmed| R[Parsed PubMed records]
+    A[Article URL] -->|summarize_url| S[Summary text]
+    S -.uses.-> AI[(scitex.ai.GenAI<br/>deferred import)]
+    style F fill:#27ae60,stroke:#2c3e50,color:#fff
+    style R fill:#27ae60,stroke:#2c3e50,color:#fff
+    style S fill:#27ae60,stroke:#2c3e50,color:#fff
+```
+
+<p align="center"><sub><b>Figure 1.</b> Module layout. Three independent capabilities — scraping, PubMed search, URL summarization. Only summarization needs the umbrella <code>scitex</code> for the GenAI client.</sub></p>
+
+## 1 Interfaces
+
+<details open>
+<summary><strong>Python API</strong></summary>
+
+<br>
+
+```python
+import scitex_web as web
+
+# Scraping
+web.get_urls(url, pattern=r"\.pdf$")
+web.get_image_urls(url, min_size=128)
+web.download_images(url, out_dir="imgs", same_domain=True)
+
+# PubMed
+web.search_pubmed("CRISPR Cas9 review", retmax=50)
+
+# URL summarization (requires scitex.ai umbrella)
+web.summarize_url("https://example.com/article")
+```
+
+</details>
+
 ## Status
 
-Standalone fork of `scitex.web`. Deps: requests / aiohttp / bs4 / tqdm. The
+Standalone fork of `scitex.web`. Core deps: requests / aiohttp / bs4 / tqdm /
+matplotlib / scitex-logging. The
 umbrella package's `scitex.web` import path is preserved via a
 `sys.modules`-alias bridge.
 
 Decoupling notes:
-- `scitex.logging.getLogger` → stdlib `logging.getLogger`.
-- `scitex.str.printc` (colored print) → tiny inline ANSI helper.
+- `scitex.str.printc` (colored print) → tiny inline ANSI helper that emits
+  via `scitex-logging` (level follows color: red→error, yellow→warning).
 - `scitex.ai.GenAI` (used by `summarize_url`) → deferred import that raises
   a clear ImportError if the umbrella `scitex` package isn't installed.
 

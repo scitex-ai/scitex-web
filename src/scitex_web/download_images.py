@@ -36,9 +36,9 @@ from scitex_dev import try_import_optional
 Image = try_import_optional("PIL.Image")
 PILLOW_AVAILABLE = Image is not None
 
-from logging import getLogger
+import scitex_logging as slogging
 
-logger = getLogger(__name__)
+log = slogging.getLogger(__name__)
 
 # Configuration
 DEFAULT_MIN_WIDTH = 400
@@ -79,7 +79,7 @@ def _extract_image_urls(url: str, same_domain: bool = False) -> List[str]:
     from bs4 import BeautifulSoup  # lazy: see module note, todo#279
 
     try:
-        logger.info(f"Fetching page: {url}")
+        log.info(f"Fetching page: {url}")
         response = requests.get(
             url,
             timeout=DEFAULT_TIMEOUT,
@@ -87,7 +87,7 @@ def _extract_image_urls(url: str, same_domain: bool = False) -> List[str]:
         )
         response.raise_for_status()
     except requests.RequestException as e:
-        logger.error(f"Failed to fetch page: {e}")
+        log.error(f"Failed to fetch page: {e}")
         return []
 
     soup = BeautifulSoup(response.content, "html.parser")
@@ -111,7 +111,7 @@ def _extract_image_urls(url: str, same_domain: bool = False) -> List[str]:
 
         image_urls.add(img_url)
 
-    logger.info(f"Found {len(image_urls)} images on page")
+    log.info(f"Found {len(image_urls)} images on page")
     return list(image_urls)
 
 
@@ -133,7 +133,7 @@ def _download_single_image(
         # Validate content-type
         content_type = response.headers.get("content-type", "")
         if not content_type.startswith("image/"):
-            logger.debug(f"Skipping non-image: {content_type}")
+            log.debug(f"Skipping non-image: {content_type}")
             return None
 
         # Check dimensions
@@ -142,7 +142,7 @@ def _download_single_image(
                 img = Image.open(BytesIO(response.content))
                 width, height = img.size
                 if width < min_size[0] or height < min_size[1]:
-                    logger.debug(
+                    log.debug(
                         f"Skipping small image: {width}x{height} "
                         f"(min: {min_size[0]}x{min_size[1]})"
                     )
@@ -172,11 +172,11 @@ def _download_single_image(
         with open(filepath, "wb") as f:
             f.write(response.content)
 
-        logger.info(f"Downloaded: {filename}")
+        log.info(f"Downloaded: {filename}")
         return str(filepath)
 
     except Exception as e:
-        logger.warning(f"Error downloading {img_url}: {e}")
+        log.warning(f"Error downloading {img_url}: {e}")
         return None
 
 
@@ -206,7 +206,7 @@ def download_images(
         >>> paths = download_images("https://example.com", min_size=(800, 600))
     """
     if not PILLOW_AVAILABLE:
-        logger.warning("Pillow not available. Size filtering disabled.")
+        log.warning("Pillow not available. Size filtering disabled.")
         min_size = None
     elif min_size is None:
         min_size = (DEFAULT_MIN_WIDTH, DEFAULT_MIN_HEIGHT)
@@ -222,17 +222,17 @@ def download_images(
     output_path = Path(output_dir).expanduser() / f"{timestamp}-{normalized}-images"
     output_path.mkdir(parents=True, exist_ok=True)
 
-    logger.info(f"Output directory: {output_path}")
+    log.info(f"Output directory: {output_path}")
 
     # Get image URLs
     if _is_direct_image_url(url):
         image_urls = [url]
-        logger.info("Direct image URL detected")
+        log.info("Direct image URL detected")
     else:
         image_urls = _extract_image_urls(url, same_domain=same_domain)
 
     if not image_urls:
-        logger.warning("No images found")
+        log.warning("No images found")
         return []
 
     # Download concurrently
@@ -254,7 +254,7 @@ def download_images(
             if result:
                 downloaded.append(result)
 
-    logger.info(f"Downloaded {len(downloaded)} images to {output_path}")
+    log.info(f"Downloaded {len(downloaded)} images to {output_path}")
     return downloaded
 
 
@@ -312,9 +312,9 @@ Examples:
         same_domain=args.same_domain,
     )
 
-    print(f"\nDownloaded {len(paths)} images:")
+    log.info(f"\nDownloaded {len(paths)} images:")
     for p in paths:
-        print(f"  {p}")
+        log.info(f"  {p}")
 
 
 if __name__ == "__main__":

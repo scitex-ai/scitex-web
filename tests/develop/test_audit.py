@@ -9,21 +9,17 @@ import shutil
 import pytest
 
 
+@pytest.mark.skipif(
+    shutil.which("scitex-dev") is None,
+    reason=(
+        "scitex-dev not installed — add `scitex-dev[cli-audit]` "
+        "to [project.optional-dependencies.dev]"
+    ),
+)
 def test_audit_all_clean():
     # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    # Arrange
-    # Act
-    # Assert
-    if shutil.which("scitex-dev") is None:
-        pytest.skip(
-            "scitex-dev not installed — add `scitex-dev[cli-audit]` "
-            "to [project.optional-dependencies.dev]"
-        )
     from scitex_dev.testing import audit_all_for_package
-
-    audit_all_for_package('scitex-web')
+    # Act
+    result = audit_all_for_package("scitex-web")
+    # Assert
+    assert result is None or result is True

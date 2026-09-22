@@ -22,6 +22,8 @@ dependencies = [
     "requests",
     "aiohttp",
     "tqdm",
+    "matplotlib",
+    "scitex-logging",
     # `try_import_optional` (used at module import in download_images and
     # _summarize_url) lives in scitex-dev, so it is a hard runtime dep.
     "scitex-dev>=0.11.7",
@@ -31,7 +33,6 @@ dependencies = [
 readability = [
     "readability-lxml",
 ]
-summarize = []
 dev = [
     "pytest",
     "pytest-cov",
@@ -50,7 +51,6 @@ docs = [
 ]
 all = [
     "scitex-web[readability]",
-    "scitex-web[summarize]",
 ]
 
 [project.urls]
@@ -73,6 +73,8 @@ addopts = ["--disable-warnings"]
 asyncio_mode = "auto"
 markers = [
     "asyncio: async test driven by pytest-asyncio",
+    "smoke: fast CLI happy-path tests (<60s, runs on every PR)",
+    "e2e: end-to-end workflows against real subsystems (runs on every PR)",
 ]
 
 [tool.coverage.run]
