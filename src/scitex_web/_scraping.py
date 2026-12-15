@@ -17,10 +17,9 @@ import urllib.parse
 from typing import List, Optional, Set
 
 import requests
+import scitex_logging as slogging
 
-from logging import getLogger
-
-logger = getLogger(__name__)
+logger = slogging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 10
 DEFAULT_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"

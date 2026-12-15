@@ -7,12 +7,16 @@
 import json
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from pprint import pprint
+from pprint import pformat
 
 import requests
+import scitex_logging as slogging
 from bs4 import BeautifulSoup
 from scitex_dev import try_import_optional
 from tqdm import tqdm
+
+logger = slogging.getLogger(__name__)
+_stdout = slogging.getPlainConsole(__name__)
 
 Document = try_import_optional(
     "readability", "Document", extra="readability", pkg="scitex-web"
@@ -91,7 +95,7 @@ def extract_main_content(html, *, document_cls=_DOCUMENT_DEFAULT):
 
 
 def crawl_url(url, max_depth=1):
-    print("\nCrawling...")
+    logger.info("Crawling...")
     visited = set()
     to_visit = [(url, 0)]
     contents = {}
@@ -136,7 +140,7 @@ def crawl_to_json(start_url, *, crawler=None, genai_factory=None):
         start_url = "https://" + start_url
     crawled_urls, contents = crawler(start_url)
 
-    print("\nSummalizing as json...")
+    logger.info("Summarizing as json...")
 
     def process_url(url):
         llm = genai_factory("gpt-4o-mini")
@@ -200,7 +204,7 @@ def summarize_url(start_url, *, crawl_fn=None, summarize_fn=None):
     json_result = crawl_fn(start_url)
     ground_summary = summarize_fn(json_result)
 
-    pprint(ground_summary)
+    _stdout.emit(pformat(ground_summary))
     return ground_summary, json_result
 
 
@@ -212,6 +216,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="")
     parser.add_argument("--url", "-u", type=str, help="(default: %(default)s)")
     args = parser.parse_args()
-    print(f"Args: {args}")
+    logger.info(f"Args: {args}")
 
     main(args.url)

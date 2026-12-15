@@ -27,6 +27,10 @@ from typing import Any, Dict, List, Optional, Union
 
 import aiohttp
 import requests
+import scitex_logging as slogging
+
+logger = slogging.getLogger(__name__)
+_stdout = slogging.getPlainConsole(__name__)
 
 """Functions & Classes"""
 
@@ -38,7 +42,7 @@ def _printc(text: str, c: str = "white") -> None:
     import sys as _sys
 
     if _os.environ.get("NO_COLOR") or not _sys.stdout.isatty():
-        print(text)
+        _stdout.emit(str(text))
         return
     codes = {
         "red": "\033[31m",
@@ -49,7 +53,7 @@ def _printc(text: str, c: str = "white") -> None:
         "cyan": "\033[36m",
         "white": "\033[37m",
     }
-    print(f"{codes.get(c, '')}{text}\033[0m")
+    _stdout.emit(f"{codes.get(c, '')}{text}\033[0m")
 
 
 class _ScitexShim:
@@ -242,7 +246,7 @@ def get_crossref_metrics(
                 "doi": data.get("DOI", ""),
             }
     except Exception as e:
-        print(f"CrossRef API error for DOI {doi}: {e}")
+        logger.warning(f"CrossRef API error for DOI {doi}: {e}")
     return {}
 
 
@@ -483,7 +487,6 @@ def run_main() -> None:
     global CONFIG
     import sys
 
-    import matplotlib.pyplot as plt
     import scitex
 
     CONFIG, sys.stdout, sys.stderr, plt, CC = scitex.session.start(
