@@ -17,28 +17,27 @@ import re
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
-from pathlib import Path
-from typing import List, Optional, Tuple
-
-import requests
-from tqdm import tqdm
 
 # NOTE: ``bs4`` is imported lazily inside functions that actually use it.
 # Importing at module load leaks ``ModuleNotFoundError`` through
 # ``scitex.web.__init__`` and breaks ``scitex --json`` /
 # ``scitex --help-recursive`` on installs without beautifulsoup4.
 # See ywatanabe1989/todo#279.
-
 from io import BytesIO
+from pathlib import Path
+from typing import List, Optional, Tuple
 
+import requests
 from scitex_dev import try_import_optional
+from tqdm import tqdm
 
 Image = try_import_optional("PIL.Image")
 PILLOW_AVAILABLE = Image is not None
 
-from logging import getLogger
+import scitex_logging as slogging
 
-logger = getLogger(__name__)
+logger = slogging.getLogger(__name__)
+_stdout = slogging.getPlainConsole(__name__)
 
 # Configuration
 DEFAULT_MIN_WIDTH = 400
@@ -312,9 +311,9 @@ Examples:
         same_domain=args.same_domain,
     )
 
-    print(f"\nDownloaded {len(paths)} images:")
+    _stdout.emit(f"\nDownloaded {len(paths)} images:")
     for p in paths:
-        print(f"  {p}")
+        _stdout.emit(f"  {p}")
 
 
 if __name__ == "__main__":

@@ -16,6 +16,8 @@ in its source tree. Two outcomes:
   (which installs every peer) catches cross-package renames.
 """
 
+import importlib
+
 import pytest
 
 # ===== AUTO-GENERATED: cross-package imports =====
@@ -23,6 +25,7 @@ CROSS_PACKAGE_IMPORTS = [
     "scitex",
     "scitex_ai",
     "scitex_dev",
+    "scitex_logging",
 ]
 # ===== END AUTO-GENERATED =====
 
@@ -30,9 +33,9 @@ CROSS_PACKAGE_IMPORTS = [
 @pytest.mark.parametrize("module_name", CROSS_PACKAGE_IMPORTS)
 def test_cross_package_import_resolves_to_named_module(module_name):
     """Importing scitex-web's declared cross-package dependency yields a module whose name matches."""
-    # Arrange
-    # (parametrized module_name is the input)
-    # Act
-    module = pytest.importorskip(module_name)
+    # Arrange: skip only when the peer distribution (the ROOT package) is absent
+    pytest.importorskip(module_name.split(".")[0])
+    # Act: hard-import the full path so a renamed submodule fails loudly
+    module = importlib.import_module(module_name)
     # Assert
     assert module.__name__ == module_name
