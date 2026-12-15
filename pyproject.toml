@@ -25,6 +25,8 @@ dependencies = [
     # `try_import_optional` (used at module import in download_images and
     # _summarize_url) lives in scitex-dev, so it is a hard runtime dep.
     "scitex-dev>=0.11.7",
+    # Package output goes through scitex-logging (PS-220).
+    "scitex-logging>=0.3.0",
 ]
 
 [project.optional-dependencies]
