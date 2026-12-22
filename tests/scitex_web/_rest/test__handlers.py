@@ -86,6 +86,7 @@ def service(tmp_path, environment):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     key = tmp_path / "search.key"
     key.write_text("test-key\n")
+    environment.pop(search.KEY_ENV, None)
     environment[search.KEY_FILE_ENV] = str(key)
     environment[search.ENDPOINT_ENV] = f"http://127.0.0.1:{server.server_port}/"
     yield state
@@ -192,6 +193,25 @@ def test_a_service_that_fails_is_a_503(service, status, answer):
     refused = _problem(_handlers.create_search, _call(query="x"))
     # Assert
     assert refused.status == 503
+
+
+def test_a_key_in_the_environment_is_used_before_the_file(service, environment):
+    # Arrange
+    environment[search.KEY_ENV] = "environment-key"
+    # Act
+    _handlers.create_search(_call(query="x"))
+    # Assert
+    assert service["asked"][0][0] == "environment-key"
+
+
+def test_the_users_own_key_is_used_first(service):
+    # Arrange
+    call = _call(query="x")
+    call.request = SimpleNamespace(scitex_web_brave_api_key="own-key")
+    # Act
+    _handlers.create_search(call)
+    # Assert
+    assert service["asked"][0][0] == "own-key"
 
 
 def test_without_a_key_nothing_is_searched(service, environment):

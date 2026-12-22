@@ -98,7 +98,7 @@ web.summarize_url("https://example.com/article")
 page = web.read_page("https://www.stat.go.jp/data/cpi/")
 web.keep_page("my-project", page, quotes=["words of the page"])
 
-# Search the web (Brave Search; key file in SCITEX_WEB_SEARCH_KEY_FILE)
+# Search the web (Brave Search; key in SCITEX_WEB_BRAVE_API_KEY)
 web.search_web("consumer price index", results=5, age="month")
 ```
 

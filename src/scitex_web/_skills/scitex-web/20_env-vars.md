@@ -12,7 +12,8 @@ scitex-web reads the following `SCITEX_WEB_*` variables at runtime.
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `SCITEX_WEB_DOWNLOADS_DIR` | unset (caller must supply `output_dir`) | Default destination for `download_images()` when no `output_dir` argument is passed. Read at call time via `os.environ.get(...)` in `src/scitex_web/download_images.py`. |
-| `SCITEX_WEB_SEARCH_KEY_FILE` | unset (no web search) | File that holds the Brave Search API key for `search_web()`. Read at call time in `src/scitex_web/search.py`. |
+| `SCITEX_WEB_BRAVE_API_KEY` | unset (no web search) | Brave Search API key for `search_web()`. Read at call time in `src/scitex_web/search.py`. |
+| `SCITEX_WEB_BRAVE_API_KEY_FILE` | unset | File that holds that key, for servers. Used when `SCITEX_WEB_BRAVE_API_KEY` is unset. |
 | `SCITEX_WEB_SEARCH_ENDPOINT` | Brave Search | Another address of the search service, for tests. Read at call time in `src/scitex_web/search.py`. |
 
 ## Usage

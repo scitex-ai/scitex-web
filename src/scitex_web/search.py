@@ -1,7 +1,8 @@
 """Search the web through a search service (Brave Search).
 
-The service gets the words of the search and needs a key: a file named by
-``SCITEX_WEB_SEARCH_KEY_FILE``. Without one, :func:`search` says so.
+The service gets the words of the search and needs a key: the caller's own
+(``key``), else ``SCITEX_WEB_BRAVE_API_KEY``, else the file named by
+``SCITEX_WEB_BRAVE_API_KEY_FILE``. Without one, :func:`search` says so.
 
 What comes back is a list of addresses with a title and an excerpt, for the
 moment only: the service forbids storing its results. A page worth keeping is
@@ -23,7 +24,8 @@ MAX_QUERY_CHARS = 400
 MAX_QUERY_WORDS = 50
 #: Asked age of a page -> the service's own word.
 AGES = {"day": "pd", "week": "pw", "month": "pm", "year": "py"}
-KEY_FILE_ENV = "SCITEX_WEB_SEARCH_KEY_FILE"
+KEY_ENV = "SCITEX_WEB_BRAVE_API_KEY"
+KEY_FILE_ENV = "SCITEX_WEB_BRAVE_API_KEY_FILE"
 ENDPOINT_ENV = "SCITEX_WEB_SEARCH_ENDPOINT"
 
 
@@ -35,8 +37,11 @@ class WebSearchUnavailable(WebSearchError):
     """There is no search service, or it does not answer."""
 
 
-def key() -> str:
-    """The service's key from its file; "" when there is none."""
+def configured_key() -> str:
+    """This machine's key for the service; "" when there is none."""
+    given = os.environ.get(KEY_ENV, "").strip()
+    if given:
+        return given
     path = os.environ.get(KEY_FILE_ENV, "")
     try:
         return Path(path).read_text(encoding="utf-8").strip() if path else ""
@@ -45,7 +50,7 @@ def key() -> str:
 
 
 def is_set_up() -> bool:
-    return bool(key())
+    return bool(configured_key())
 
 
 def checked_query(query: str) -> str:
@@ -64,16 +69,21 @@ def _words(text: object) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]*>", "", str(text or ""))).split())
 
 
-def search(query: str, *, results: int = 8, age: str = "", get=None) -> list:
+def search(
+    query: str, *, results: int = 8, age: str = "", key: str = "", get=None
+) -> list:
     """``[{title, url, site, date, excerpt}]`` for *query*, best first.
 
+    ``key`` is the caller's own key for the service, instead of this machine's.
     ``get`` is ``requests.get``, given by tests.
     """
     import requests
 
-    query, secret = checked_query(query), key()
+    query, secret = checked_query(query), key or configured_key()
     if not secret:
-        raise WebSearchUnavailable(f"Web search is not set up ({KEY_FILE_ENV} names no key).")
+        raise WebSearchUnavailable(
+            f"Web search is not set up ({KEY_ENV} holds no key)."
+        )
     if age and age not in AGES:
         raise WebSearchError(f"age is one of {', '.join(AGES)}.")
     results = min(max(1, results), MAX_RESULTS)

@@ -14,8 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `read_page(url)` reads one public web page (HTML, plain text or PDF), and
   `keep_page(root, page, quotes)` keeps it under `data/web-sources/`: the page as
   fetched, its text, and `source.json` with the place of each quoted passage.
-- `search_web(query)` searches the web through Brave Search. It needs a key in
-  the file named by `SCITEX_WEB_SEARCH_KEY_FILE`.
+- `search_web(query)` searches the web through Brave Search. It needs a key:
+  the caller's own, or `SCITEX_WEB_BRAVE_API_KEY` (or the file named by
+  `SCITEX_WEB_BRAVE_API_KEY_FILE`).
 - The operations `web.searches.create`, `web.sources.create` and
   `web.sources.get` under the `scitex.apis` entry point (extra `api`): one
   declaration for the REST API and the MCP tools of a SciTeX host.
