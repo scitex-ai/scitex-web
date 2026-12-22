@@ -42,7 +42,7 @@ OPERATIONS = (
         "scitex_web._rest._handlers:create_search",
         summary="Search the web: addresses with title, date and excerpt",
         params=(
-            ApiField("query", "string", True, "The words to search for"),
+            ApiField("q", "string", True, "The words to search for"),
             ApiField(
                 "results",
                 "integer",

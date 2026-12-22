@@ -36,7 +36,7 @@ def _own_key(call) -> str:
 
 
 def create_search(call) -> dict:
-    query = call.params["query"]
+    query = call.params["q"]
     try:
         rows = search.search(
             query,

@@ -145,7 +145,7 @@ def test_the_plugin_serves_every_operation():
 
 def test_a_search_answers_with_plain_rows(service):
     # Arrange
-    call = _call(query="消費者物価 11月")
+    call = _call(q="消費者物価 11月")
     # Act
     answer = _handlers.create_search(call)
     # Assert
@@ -162,7 +162,7 @@ def test_a_search_answers_with_plain_rows(service):
 
 def test_the_service_gets_the_words_and_the_key(service):
     # Arrange
-    call = _call(query="消費者物価  11月", age="month")
+    call = _call(q="消費者物価  11月", age="month")
     # Act
     _handlers.create_search(call)
     # Assert
@@ -178,7 +178,7 @@ def test_the_service_gets_the_words_and_the_key(service):
 @pytest.mark.parametrize("query", ["", "   ", "a" * 401, "a " * 51])
 def test_a_search_that_cannot_be_sent_is_a_400(service, query):
     # Arrange
-    call = _call(query=query)
+    call = _call(q=query)
     # Act
     refused = _problem(_handlers.create_search, call)
     # Assert
@@ -190,7 +190,7 @@ def test_a_service_that_fails_is_a_503(service, status, answer):
     # Arrange
     service.update(status=status, answer=answer)
     # Act
-    refused = _problem(_handlers.create_search, _call(query="x"))
+    refused = _problem(_handlers.create_search, _call(q="x"))
     # Assert
     assert refused.status == 503
 
@@ -199,7 +199,7 @@ def test_a_key_in_the_environment_is_used_before_the_file(service, environment):
     # Arrange
     environment[search.KEY_ENV] = "environment-key"
     # Act
-    _handlers.create_search(_call(query="x"))
+    _handlers.create_search(_call(q="x"))
     # Assert
     assert service["asked"][0][0] == "environment-key"
 
@@ -218,7 +218,7 @@ def test_the_users_own_key_is_used_first(service):
     if not settings.configured:
         settings.configure()
         django.setup()
-    call = _call(query="x")
+    call = _call(q="x")
     call.caller = SimpleNamespace(user="alice")
     # Act
     with override_settings(SCITEX_WEB_SEARCH_KEY_HOOK=f"{__name__}.key_of"):
@@ -231,7 +231,7 @@ def test_without_a_key_nothing_is_searched(service, environment):
     # Arrange
     environment.pop(search.KEY_FILE_ENV)
     # Act
-    refused = _problem(_handlers.create_search, _call(query="x"))
+    refused = _problem(_handlers.create_search, _call(q="x"))
     # Assert
     assert (refused.status, service["asked"]) == (409, [])
 

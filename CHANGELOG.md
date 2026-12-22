@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-22
+
+### Changed
+
+- The operation `web.searches.create` takes the words as `q`, as every other
+  SciTeX operation does, no longer as `query`. `search_web(query)` in Python is
+  unchanged.
+
 ## [0.2.1] - 2026-12-22
 
 The first published release of the changes below: 0.2.0 was tagged, but its
