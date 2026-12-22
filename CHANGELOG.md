@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
+The first published release of the changes below: 0.2.0 was tagged, but its
+release workflow no longer worked. The package itself is unchanged.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
