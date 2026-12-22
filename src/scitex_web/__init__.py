@@ -31,6 +31,9 @@ from ._summarize_url import crawl_to_json, crawl_url, summarize_url
 from ._summarize_url import extract_main_content as _extract_main_content
 from ._summarize_url import summarize_all as _summarize_all
 from .download_images import download_images
+from .search import search as search_web
+from .sources import keep as keep_page
+from .sources import read_page
 
 __all__ = [
     "__version__",
@@ -43,4 +46,7 @@ __all__ = [
     "get_urls",
     "download_images",
     "get_image_urls",
+    "search_web",
+    "read_page",
+    "keep_page",
 ]

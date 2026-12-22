@@ -26,6 +26,10 @@ CROSS_PACKAGE_IMPORTS = [
     "scitex_ai",
     "scitex_dev",
     "scitex_logging",
+    "scitex_sdk.app.api_exec",
+    "scitex_sdk.app.api_mcp",
+    "scitex_sdk.app.api_ops",
+    "scitex_sdk.app.api_plugin",
 ]
 # ===== END AUTO-GENERATED =====
 

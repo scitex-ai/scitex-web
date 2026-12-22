@@ -93,6 +93,13 @@ web.search_pubmed("CRISPR Cas9 review", retmax=50)
 
 # URL summarization (requires scitex.ai umbrella)
 web.summarize_url("https://example.com/article")
+
+# Read a page and keep it as a source, with the place of each quote
+page = web.read_page("https://www.stat.go.jp/data/cpi/")
+web.keep_page("my-project", page, quotes=["words of the page"])
+
+# Search the web (Brave Search; key in SCITEX_WEB_BRAVE_API_KEY)
+web.search_web("consumer price index", results=5, age="month")
 ```
 
 </details>
