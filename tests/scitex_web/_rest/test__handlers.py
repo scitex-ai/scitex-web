@@ -204,14 +204,27 @@ def test_a_key_in_the_environment_is_used_before_the_file(service, environment):
     assert service["asked"][0][0] == "environment-key"
 
 
+def key_of(user) -> str:
+    """A host's lookup of its user's own key (named by the setting below)."""
+    return f"key-of-{user}"
+
+
 def test_the_users_own_key_is_used_first(service):
     # Arrange
+    django = pytest.importorskip("django")
+    from django.conf import settings
+    from django.test import override_settings
+
+    if not settings.configured:
+        settings.configure()
+        django.setup()
     call = _call(query="x")
-    call.request = SimpleNamespace(scitex_web_brave_api_key="own-key")
+    call.caller = SimpleNamespace(user="alice")
     # Act
-    _handlers.create_search(call)
+    with override_settings(SCITEX_WEB_SEARCH_KEY_HOOK=f"{__name__}.key_of"):
+        _handlers.create_search(call)
     # Assert
-    assert service["asked"][0][0] == "own-key"
+    assert service["asked"][0][0] == "key-of-alice"
 
 
 def test_without_a_key_nothing_is_searched(service, environment):
@@ -220,7 +233,7 @@ def test_without_a_key_nothing_is_searched(service, environment):
     # Act
     refused = _problem(_handlers.create_search, _call(query="x"))
     # Assert
-    assert (refused.status, service["asked"]) == (503, [])
+    assert (refused.status, service["asked"]) == (409, [])
 
 
 @pytest.fixture

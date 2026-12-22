@@ -59,6 +59,7 @@ OPERATIONS = (
         ),
         errors=(
             ApiError("web.invalid_search", 400, "The search cannot be sent"),
+            ApiError("web.search_key_missing", 409, "No key for the search service"),
             ApiError("web.search_unavailable", 503, "No search service answers"),
         ),
         rate_class="search",

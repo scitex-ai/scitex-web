@@ -37,6 +37,10 @@ class WebSearchUnavailable(WebSearchError):
     """There is no search service, or it does not answer."""
 
 
+class WebSearchNoKey(WebSearchUnavailable):
+    """Neither the caller nor this machine has a key for the service."""
+
+
 def configured_key() -> str:
     """This machine's key for the service; "" when there is none."""
     given = os.environ.get(KEY_ENV, "").strip()
@@ -81,9 +85,7 @@ def search(
 
     query, secret = checked_query(query), key or configured_key()
     if not secret:
-        raise WebSearchUnavailable(
-            f"Web search is not set up ({KEY_ENV} holds no key)."
-        )
+        raise WebSearchNoKey("Web search needs a Brave Search API key.")
     if age and age not in AGES:
         raise WebSearchError(f"age is one of {', '.join(AGES)}.")
     results = min(max(1, results), MAX_RESULTS)
