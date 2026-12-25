@@ -117,10 +117,10 @@ def read_page(url: str, *, fetch=None, now=None) -> Page:
     """Fetch *url* and take its text. Raises :class:`WebSourceError`.
 
     ``fetch`` is the fetcher (default
-    ``_public_fetch.fetch_public_url``: public hosts only, on every redirect).
+    ``public_fetch.fetch_public_url``: public hosts only, on every redirect).
     """
     if fetch is None:
-        from ._public_fetch import fetch_public_url as fetch
+        from .public_fetch import fetch_public_url as fetch
     import requests
 
     address = checked_address(url)

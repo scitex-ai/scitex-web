@@ -3,16 +3,20 @@ from __future__ import annotations
 
 import contextlib
 import http.server
+import os
 import socket
 import threading
 
 import pytest
 
-from scitex_web._public_fetch import (
+from scitex_web.public_fetch import (
+    AddressRefused,
+    BodyRefused,
     _pinned_ip_adapter,
-    _resolve_public_addresses,
+    fetch_public,
     fetch_public_url,
     is_safe_public_url,
+    public_addresses,
 )
 
 
@@ -83,7 +87,7 @@ def test_allows_a_public_ip():
 
 
 # --------------------------------------------------------------------------- #
-# _resolve_public_addresses — single resolution, reject any non-public         #
+# public_addresses — single resolution, reject any non-public         #
 # --------------------------------------------------------------------------- #
 def test_resolve_rejects_private_literal_host():
     # Arrange
@@ -91,14 +95,14 @@ def test_resolve_rejects_private_literal_host():
     # Act
     # Assert
     with pytest.raises(ValueError):
-        _resolve_public_addresses(host, port)
+        public_addresses(host, port)
 
 
 def test_resolve_returns_public_literal_host():
     # Arrange
     host, port = "93.184.216.34", 80
     # Act
-    addresses = _resolve_public_addresses(host, port)
+    addresses = public_addresses(host, port)
     # Assert
     assert addresses == [(socket.AF_INET, "93.184.216.34")]
 
@@ -245,3 +249,123 @@ def test_fetch_streams_body_from_pinned_ip(loopback_server):
     body = b"".join(resp.iter_content(chunk_size=8192))
     # Assert
     assert body == f"HOST=download.example:{loopback_server}".encode()
+
+
+# --------------------------------------------------------------------------- #
+# the machine's own settings stay out of it                                    #
+# --------------------------------------------------------------------------- #
+class _Site(http.server.BaseHTTPRequestHandler):
+    """``/big`` is large, ``/away`` leads inside, everything else names the caller."""
+
+    def do_GET(self):
+        self.server.asked.append((self.path, self.headers.get("Authorization")))
+        if self.path == "/away":
+            self.send_response(302)
+            self.send_header("Location", "http://10.0.0.5/secret")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        body = b"x" * (300_000 if self.path == "/big" else 5)
+        self.send_response(200)
+        self.send_header("Content-Type", "Text/HTML; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        with contextlib.suppress(OSError):
+            self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def site():
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Site)
+    srv.asked = []
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv
+    srv.shutdown()
+    srv.server_close()
+
+
+def _only_this_machine(host, port):
+    """Looks a host up as the module does, but lets the site of the test through."""
+    if host == "site.example":
+        return [(socket.AF_INET, "127.0.0.1")]
+    return public_addresses(host, port)
+
+
+def _get(site, path, **more):
+    url = f"http://site.example:{site.server_address[1]}{path}"
+    return fetch_public(url, timeout=5, _resolver=_only_this_machine, **more)
+
+
+@pytest.fixture
+def machine_settings(tmp_path):
+    """A machine with a proxy and a stored password for the site."""
+    netrc = tmp_path / "netrc"
+    netrc.write_text("machine site.example login me password stored\n")
+    netrc.chmod(0o600)
+    names = {"NETRC": str(netrc), "http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9"}
+    before = {name: os.environ.get(name) for name in names}
+    os.environ.update(names)
+    yield
+    for name, value in before.items():
+        os.environ.pop(name, None)
+        if value is not None:
+            os.environ[name] = value
+
+
+def test_a_stored_password_of_the_machine_is_not_sent(site, machine_settings):
+    # Arrange
+    path = "/page"
+    # Act
+    _get(site, path)
+    # Assert: reached although the proxy is dead, and without a password.
+    assert site.asked == [("/page", None)]
+
+
+# --------------------------------------------------------------------------- #
+# fetch_public: the whole answer, within limits                                #
+# --------------------------------------------------------------------------- #
+def test_the_whole_answer_comes_with_its_type(site):
+    # Arrange
+    path = "/page"
+    # Act
+    page = _get(site, path)
+    # Assert
+    assert (page.status, page.content_type, page.body) == (200, "text/html", b"xxxxx")
+
+
+@pytest.mark.parametrize("limit", [{"max_bytes": 100_000}, {"seconds": 0}])
+def test_an_answer_beyond_the_limit_is_refused(site, limit):
+    # Arrange
+    path = "/big"
+    # Act
+    refused = pytest.raises(BodyRefused)
+    # Assert
+    with refused:
+        _get(site, path, **limit)
+
+
+def test_a_redirect_that_leads_inside_is_refused(site):
+    # Arrange
+    path = "/away"
+    # Act
+    refused = pytest.raises(AddressRefused)
+    # Assert
+    with refused:
+        _get(site, path)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://", "http://a.example:99999/", "http://a.example/\r\nHost: b", "http://" + "a" * 9000, None, "ftp://a.example/"],
+)
+def test_what_is_no_address_is_refused(url):
+    # Arrange
+    given = url
+    # Act
+    refused = pytest.raises(AddressRefused)
+    # Assert
+    with refused:
+        fetch_public(given)
