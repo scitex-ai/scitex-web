@@ -7,8 +7,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `scitex_web.public_fetch`: fetch an address that somebody else names, from the
+  public internet only. `fetch_public` reads a whole answer within a size and a
+  time, `fetch_public_url` gives the open response, and `public_addresses` is for
+  other protocols such as SSH. It was a private module until now.
+
 ### Fixed
 
+- Reading a web page as a source uses neither the proxy nor the `.netrc` of the
+  machine. A proxy connects in our place, so the check of the address would not
+  hold, and a stored password belongs to no page that somebody else names.
 - Running the tests no longer writes a `.pth` file into the site-packages of the
   environment. That file stayed there afterwards, and every start of Python printed
   an error where `coverage` was not installed. Child processes are now measured by

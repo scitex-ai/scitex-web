@@ -2,7 +2,7 @@
 
 import pytest
 
-from scitex_web._public_fetch import _ip_is_public
+from scitex_web.public_fetch import is_public_address
 
 
 @pytest.mark.parametrize(
@@ -22,13 +22,21 @@ from scitex_web._public_fetch import _ip_is_public
         "fe80::1",
         "::ffff:127.0.0.1",
         "::ffff:100.64.0.1",
+        "2002:7f00:1::",
+        "2002:a00:5::1",
+        "64:ff9b::7f00:1",
+        "fec0::1",
+        "::",
+        "fe80::1%eth0",
+        "no address",
+        "",
     ],
 )
 def test_an_internal_address_is_refused(address):
     # Arrange
     given = address
     # Act
-    public = _ip_is_public(given)
+    public = is_public_address(given)
     # Assert
     assert public is False
 
@@ -38,6 +46,6 @@ def test_a_public_address_is_accepted(address):
     # Arrange
     given = address
     # Act
-    public = _ip_is_public(given)
+    public = is_public_address(given)
     # Assert
     assert public is True
