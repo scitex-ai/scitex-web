@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-25
+
+### Fixed
+
+- `fetch_public(seconds=...)` ends in time also when a server sends its answer byte
+  by byte. The time was looked at only after a whole block of the answer. It counts
+  for the redirects and the headers as well. Reading a web page as a source ends
+  after its 60 seconds the same way.
+- `is_public_address` accepts an IPv6 address only from the range that is routed on
+  the internet, and none that carries an IPv4 address.
+
+### Added
+
+- `fetch_public_url(seconds=...)` for a body the caller reads itself, and
+  `out_of_time(response)`. Closing the response closes its session, too.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

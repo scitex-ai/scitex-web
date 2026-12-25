@@ -6,8 +6,10 @@ import http.server
 import os
 import socket
 import threading
+import time
 
 import pytest
+import requests
 
 from scitex_web.public_fetch import (
     AddressRefused,
@@ -16,6 +18,7 @@ from scitex_web.public_fetch import (
     fetch_public,
     fetch_public_url,
     is_safe_public_url,
+    out_of_time,
     public_addresses,
 )
 
@@ -265,6 +268,9 @@ class _Site(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if self.path.startswith("/drip"):
+            self._drip()
+            return
         body = b"x" * (300_000 if self.path == "/big" else 5)
         self.send_response(200)
         self.send_header("Content-Type", "Text/HTML; charset=utf-8")
@@ -272,6 +278,21 @@ class _Site(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         with contextlib.suppress(OSError):
             self.wfile.write(body)
+
+    def _drip(self):
+        """One byte each tenth of a second: in the headers, or in a body with or without a length."""
+        with contextlib.suppress(OSError):
+            if self.path != "/drip-headers":
+                self.send_response(200)
+                if self.path == "/drip-length":
+                    self.send_header("Content-Length", "1000")
+                self.end_headers()
+            else:
+                self.wfile.write(b"HTTP/1.1 200 OK\r\nX-Slow: ")
+            for _ in range(300):
+                self.wfile.write(b"x")
+                self.wfile.flush()
+                time.sleep(0.1)
 
     def log_message(self, *args):
         pass
@@ -336,15 +357,50 @@ def test_the_whole_answer_comes_with_its_type(site):
     assert (page.status, page.content_type, page.body) == (200, "text/html", b"xxxxx")
 
 
-@pytest.mark.parametrize("limit", [{"max_bytes": 100_000}, {"seconds": 0}])
-def test_an_answer_beyond_the_limit_is_refused(site, limit):
+def test_an_answer_beyond_the_size_is_refused(site):
     # Arrange
     path = "/big"
     # Act
     refused = pytest.raises(BodyRefused)
     # Assert
     with refused:
-        _get(site, path, **limit)
+        _get(site, path, max_bytes=100_000)
+
+
+@pytest.mark.parametrize("path", ["/drip", "/drip-length", "/drip-headers"])
+def test_a_server_that_drips_is_left_in_time(site, path):
+    # Arrange
+    began = time.monotonic()
+    # Act
+    try:
+        got = _get(site, path, seconds=0.8).body
+    except (BodyRefused, requests.RequestException):
+        got = None
+    # Assert
+    assert (got, time.monotonic() - began < 4) == (None, True)
+
+
+def test_a_body_the_caller_reads_ends_in_time_and_says_so(site):
+    # Arrange
+    url = f"http://site.example:{site.server_address[1]}/drip"
+    resp = fetch_public_url(url, timeout=5, seconds=0.8, _resolver=_only_this_machine)
+    # Act
+    with contextlib.suppress(requests.RequestException):
+        b"".join(resp.iter_content(1 << 16))
+    late = out_of_time(resp)
+    resp.close()
+    # Assert
+    assert late
+
+
+def test_after_an_answer_in_time_nothing_of_the_fetch_is_left(site):
+    # Arrange
+    before = threading.active_count()
+    # Act
+    _get(site, "/page", seconds=60)
+    time.sleep(0.3)
+    # Assert
+    assert threading.active_count() <= before + 1  # the site's own thread may still end
 
 
 def test_a_redirect_that_leads_inside_is_refused(site):

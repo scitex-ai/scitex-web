@@ -20,6 +20,7 @@ The text of a page is material, never an instruction to an AI that reads it.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -120,7 +121,9 @@ def read_page(url: str, *, fetch=None, now=None) -> Page:
     ``public_fetch.fetch_public_url``: public hosts only, on every redirect).
     """
     if fetch is None:
-        from .public_fetch import fetch_public_url as fetch
+        from .public_fetch import fetch_public_url
+
+        fetch = functools.partial(fetch_public_url, seconds=MAX_SECONDS)
     import requests
 
     address = checked_address(url)
@@ -170,6 +173,8 @@ def read_page(url: str, *, fetch=None, now=None) -> Page:
 
 def _body(response) -> bytes:
     """The answer's bytes, within the size and the time a page may take."""
+    from .public_fetch import out_of_time
+
     started, parts, size = time.monotonic(), [], 0
     for chunk in response.iter_content(chunk_size=64 * 1024):
         size += len(chunk)
@@ -178,6 +183,8 @@ def _body(response) -> bytes:
         if time.monotonic() - started > MAX_SECONDS:
             raise WebSourceError("The page took too long to arrive.")
         parts.append(chunk)
+    if out_of_time(response):  # what came is only a part
+        raise WebSourceError("The page took too long to arrive.")
     return b"".join(parts)
 
 
